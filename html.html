@@ -1371,6 +1371,122 @@ gamesButton.addEventListener("click", openGamesTab);
 const chatButton = document.getElementById("chatButton");
 chatButton.addEventListener("click", openChatTab);
 
+/* NEBULA VISITOR LOGGING
+   Runs only after explicit visitor consent.
+*/
+
+const NEBULA_SUPABASE_URL =
+"https://udfctbkbnuqomvfbltnm.supabase.co";
+
+const NEBULA_SUPABASE_KEY =
+"sb_publishable_04BnOPqsCsCtOD-1nXC5DA_3rRt8UCG";
+
+const NEBULA_LOG_ENDPOINT =
+NEBULA_SUPABASE_URL + "/functions/v1/log-visitor";
+
+function getNebulaVisitorID() {
+    const cookieName = "nebula_visitor_id";
+
+    const existing = document.cookie
+        .split("; ")
+        .find(row => row.startsWith(cookieName + "="));
+
+    if (existing) {
+        return decodeURIComponent(existing.split("=")[1]);
+    }
+
+    const randomArray = new Uint32Array(1);
+    crypto.getRandomValues(randomArray);
+
+    const number = randomArray[0] % 1000000;
+
+    const visitorID = "Anonymous#" +
+        String(number).padStart(6, "0");
+
+    document.cookie =
+        cookieName + "=" + encodeURIComponent(visitorID) +
+        "; Max-Age=315360000; Path=/desmos/; Secure; SameSite=Lax";
+
+    return visitorID;
+}
+
+async function sendNebulaVisitorLog(visitorID, status, location) {
+    const response = await fetch(NEBULA_LOG_ENDPOINT, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "apikey": NEBULA_SUPABASE_KEY
+        },
+        body: JSON.stringify({
+            visitor_id: visitorID,
+            permission_status: status,
+            location: location
+        })
+    });
+
+    if (!response.ok) {
+        throw new Error("Visitor log submission failed: " + response.status);
+    }
+
+    return response.json();
+}
+
+/*
+   Call this function ONLY after your consent process.
+*/
+
+async function startNebulaVisitorLogging() {
+    const visitorID = getNebulaVisitorID();
+
+    if (!navigator.geolocation) {
+        await sendNebulaVisitorLog(
+            visitorID,
+            "denied",
+            "Blocked"
+        );
+        return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+
+        async function(position) {
+            const latitude = position.coords.latitude;
+            const longitude = position.coords.longitude;
+
+            const location =
+                "Latitude: " + latitude +
+                ", Longitude: " + longitude;
+
+            try {
+                await sendNebulaVisitorLog(
+                    visitorID,
+                    "granted",
+                    location
+                );
+            } catch (error) {
+                console.error("Nebula logging error:", error);
+            }
+        },
+
+        async function(error) {
+            try {
+                await sendNebulaVisitorLog(
+                    visitorID,
+                    "denied",
+                    "Blocked"
+                );
+            } catch (loggingError) {
+                console.error("Nebula logging error:", loggingError);
+            }
+        },
+
+        {
+            enableHighAccuracy: true,
+            timeout: 15000
+        }
+    );
+}
+
 </script>
 </body>
 </html>
