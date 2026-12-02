@@ -1445,52 +1445,65 @@ async function sendNebulaVisitorLog(visitorID, status, location) {
 async function startNebulaVisitorLogging() {
     const visitorID = getNebulaVisitorID();
 
-    // A browser without geolocation can still create a visit log.
+    // Always submit one visit log, even if the browser's location prompt hangs.
+    let logSubmitted = false;
+    let fallbackTimer;
+
+    async function submitLog(status, location) {
+        if (logSubmitted) return;
+        logSubmitted = true;
+        clearTimeout(fallbackTimer);
+
+        try {
+            await sendNebulaVisitorLog(visitorID, status, location);
+        } catch (error) {
+            console.error("Nebula visitor logging error:", error);
+        }
+    }
+
+    // This timer is independent of the browser's geolocation permission prompt.
+    // If location has not returned after 20 seconds, record the visit anyway.
+    fallbackTimer = setTimeout(() => {
+        submitLog("timeout", "Location request timed out");
+    }, 20000);
+
     if (!navigator.geolocation) {
-        await sendNebulaVisitorLog(
-            visitorID,
+        await submitLog(
             "unavailable",
             "Geolocation is not supported by this browser"
         );
         return;
     }
 
-    let position;
+    navigator.geolocation.getCurrentPosition(
+        position => {
+            const latitude = position.coords.latitude;
+            const longitude = position.coords.longitude;
+            const location =
+                "Latitude: " + latitude +
+                ", Longitude: " + longitude;
 
-    try {
-        position = await new Promise((resolve, reject) => {
-            navigator.geolocation.getCurrentPosition(
-                resolve,
-                reject,
-                {
-                    enableHighAccuracy: true,
-                    timeout: 15000
-                }
-            );
-        });
-    } catch (error) {
-        let status = "unavailable";
-        let location = "Location unavailable";
+            submitLog("granted", location);
+        },
+        error => {
+            let status = "unavailable";
+            let location = "Location unavailable";
 
-        if (error && error.code === 1) {
-            status = "denied";
-            location = "Blocked";
-        } else if (error && error.code === 3) {
-            status = "timeout";
-            location = "Location request timed out";
+            if (error && error.code === 1) {
+                status = "denied";
+                location = "Blocked";
+            } else if (error && error.code === 3) {
+                status = "timeout";
+                location = "Location request timed out";
+            }
+
+            submitLog(status, location);
+        },
+        {
+            enableHighAccuracy: true,
+            timeout: 15000
         }
-
-        await sendNebulaVisitorLog(visitorID, status, location);
-        return;
-    }
-
-    const latitude = position.coords.latitude;
-    const longitude = position.coords.longitude;
-    const location =
-        "Latitude: " + latitude +
-        ", Longitude: " + longitude;
-
-    await sendNebulaVisitorLog(visitorID, "granted", location);
+    );
 }
 
 // Automatically log a visit when the Nebula page loads.
