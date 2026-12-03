@@ -1226,9 +1226,9 @@ body {
 </button>
 
 <!-- Placeholder 27 (code below) -->
-<button class="game-card" data-game-index="26" data-game-url="https://example.com/">
-<img src="https://www.desmos.com/apple-touch-icon.png">
-<span>Placeholder 27</span>
+<button class="game-card" data-game-index="26" data-game-url="https://thewebsitesbridge.com/apps/a/19900/b.html">
+<img src="https://favicondl.com/api/proxy?url=https%3A%2F%2Fimages.rbxcdn.com%2F905bd722ee0a6ceda3caacde54c0b081.png">
+<span>Roblox</span>
 </button>
 
 <!-- Placeholder 28 (code below) -->
@@ -1291,6 +1291,12 @@ function openGamesTab() {
             const gameName = card.querySelector("span")?.textContent || "Game";
 
             if (!gameURL) return;
+
+            // Placeholder 27 opens in the real browser instead of a Nebula tab.
+            if (card.dataset.gameIndex === "26") {
+                window.open(gameURL, "_blank", "noopener,noreferrer");
+                return;
+            }
 
             openGameInNebulaTab(gameURL, gameName);
         });
