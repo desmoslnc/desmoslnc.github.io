@@ -1292,9 +1292,9 @@ function openGamesTab() {
 
             if (!gameURL) return;
 
-            // Placeholder 27 opens in the real browser instead of a Nebula tab.
+            // Placeholder 27 redirects the current real browser tab.
             if (card.dataset.gameIndex === "26") {
-                window.open(gameURL, "_blank", "noopener,noreferrer");
+            window.location.href = gameURL;
                 return;
             }
 
