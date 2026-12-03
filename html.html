@@ -469,19 +469,25 @@ function createTab() {
     frame.className = "viewer";
 
     /*
-       LINK NAVIGATION
+       LINK AND WINDOW NAVIGATION
 
-       All supported links load inside the current proxy tab.
+       Supported navigation stays inside the current proxy tab.
     */
 
     frame.addEventListener("load", () => {
 
         try {
 
+            const pageWindow = frame.contentWindow;
             const pageDocument = frame.contentDocument;
 
-            if (!pageDocument) return;
+            if (!pageDocument || !pageWindow) return;
 
+            const tab = tabs.find(item => item.frame === frame);
+
+            if (!tab || !tab.url) return;
+
+            // Intercept ordinary links, including links targeting new tabs.
             pageDocument.addEventListener("click", event => {
 
                 const target = event.target;
@@ -496,16 +502,9 @@ function createTab() {
                 event.stopPropagation();
                 event.stopImmediatePropagation();
 
-                const tab = tabs.find(item => item.frame === frame);
-
-                if (!tab || !tab.url) return;
-
                 try {
 
-                    const destination = new URL(
-                        link.href,
-                        tab.url
-                    );
+                    const destination = new URL(link.href, tab.url);
 
                     if (destination.protocol !== "https:") {
                         tab.error = "Only HTTPS websites are supported.";
@@ -529,6 +528,82 @@ function createTab() {
                 }
 
             }, true);
+
+            // Intercept GET form submissions so search forms stay in the proxy.
+            pageDocument.addEventListener("submit", event => {
+
+                const form = event.target;
+
+                if (!form || form.tagName !== "FORM") return;
+
+                event.preventDefault();
+                event.stopPropagation();
+
+                try {
+
+                    const method = String(form.method || "get").toLowerCase();
+
+                    if (method !== "get") {
+                        tab.error = "POST form submissions are not supported by this proxy.";
+
+                        if (tab.id === activeTabId) {
+                            updateActiveView();
+                        }
+
+                        return;
+                    }
+
+                    const destination = new URL(
+                        form.action || tab.url,
+                        tab.url
+                    );
+
+                    if (destination.protocol !== "https:") {
+                        throw new Error("Only HTTPS websites are supported.");
+                    }
+
+                    const formData = new FormData(form);
+
+                    for (const [key, value] of formData.entries()) {
+                        if (typeof value === "string") {
+                            destination.searchParams.append(key, value);
+                        }
+                    }
+
+                    loadURL(tab, destination.href, true);
+
+                } catch (error) {
+
+                    tab.error = error.message || "Invalid form destination.";
+
+                    if (tab.id === activeTabId) {
+                        updateActiveView();
+                    }
+                }
+
+            }, true);
+
+            // Intercept JavaScript window.open() navigation.
+            pageWindow.open = function(url) {
+
+                if (!url) return null;
+
+                try {
+
+                    const destination = new URL(url, tab.url);
+
+                    if (destination.protocol !== "https:") {
+                        return null;
+                    }
+
+                    loadURL(tab, destination.href, true);
+
+                } catch (error) {
+                    console.error("Nebula navigation error:", error);
+                }
+
+                return null;
+            };
 
         } catch(error) {
             // Ignore inaccessible frame documents.
@@ -558,7 +633,6 @@ function createTab() {
 
     return tab;
 }
-
 function switchTab(id) {
     activeTabId = id;
 
