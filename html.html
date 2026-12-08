@@ -239,6 +239,24 @@ main {
     font-size: 16px;
 }
 
+/* SEND FEEDBACK BUTTON */
+
+.feedback-button {
+    padding: 12px 20px;
+    background: #202130;
+    border: 1px solid #393a4d;
+    border-radius: 10px;
+    color: white;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background .15s, border-color .15s;
+}
+
+.feedback-button:hover {
+    background: #292a3b;
+    border-color: #55566d;
+}
+
 /* GAMES BUTTON */
 
 .games-button {
@@ -371,6 +389,10 @@ main {
                 onkeydown="if(event.key==='Enter')navigate()"
             >
         </div>
+
+        <button id="feedbackButton" class="feedback-button" type="button">
+            Send Feedback
+        </button>
     </section>
 
     <div id="status"></div>
@@ -1382,6 +1404,25 @@ function openGameInNebulaTab(gameURL, gameName) {
 }
 
 
+/* OPEN FEEDBACK IN A NEW NEBULA TAB */
+
+function openFeedbackTab() {
+    const tab = createTab();
+
+    tab.title = "Send Feedback";
+    tab.url = "nebula://feedback";
+    tab.html = "feedback";
+    tab.loading = false;
+
+    // Load the Formspree endpoint directly inside this tab's iframe.
+    tab.frame.src = "https://formspree.io/f/xdezkjqv";
+
+    switchTab(tab.id);
+    document.getElementById("address").value = "nebula://feedback";
+    renderTabs();
+}
+
+
 /* OPEN CHAT IN A NEW NEBULA TAB */
 
 function openChatTab() {
@@ -1405,6 +1446,9 @@ gamesButton.addEventListener("click", openGamesTab);
 
 const chatButton = document.getElementById("chatButton");
 chatButton.addEventListener("click", openChatTab);
+
+const feedbackButton = document.getElementById("feedbackButton");
+feedbackButton.addEventListener("click", openFeedbackTab);
 
 /* NEBULA VISITOR LOGGING */
 
