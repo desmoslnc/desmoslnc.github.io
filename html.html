@@ -274,6 +274,24 @@ main {
     color: white;
 }
 
+/* ABOUT:BLANK BUTTON */
+
+.about-blank-button {
+    position: fixed;
+    top: 108px;
+    right: 105px;
+    background: transparent;
+    border: none;
+    color: #aaa;
+    font-size: 13px;
+    cursor: pointer;
+    z-index: 10;
+}
+
+.about-blank-button:hover {
+    color: white;
+}
+
 /* CHAT BUTTON */
 
 .chat-button {
@@ -376,6 +394,7 @@ main {
 <main>
 
     <section class="homepage" id="homepage">
+        <button id="aboutBlankButton" class="about-blank-button" type="button">about:blank</button>
         <button id="chatButton" class="chat-button" type="button">Chat</button>
         <button id="gamesButton" class="games-button" type="button">Games</button>
 
@@ -1504,6 +1523,15 @@ function openChatTab() {
 
 const gamesButton = document.getElementById("gamesButton");
 gamesButton.addEventListener("click", openGamesTab);
+
+const aboutBlankButton = document.getElementById("aboutBlankButton");
+aboutBlankButton.addEventListener("click", function() {
+    const newTab = window.open("about:blank", "_blank");
+
+    if (newTab) {
+        newTab.location.href = "https://desmos.github.io/desmos";
+    }
+});
 
 const chatButton = document.getElementById("chatButton");
 chatButton.addEventListener("click", openChatTab);
