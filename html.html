@@ -1533,7 +1533,9 @@ aboutBlankButton.addEventListener("click", function() {
 <html>
 <head>
     <title>Desmos | Testing</title>
-    <link rel="icon" href="https://www.desmos.com/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="180x180" href="https://www.desmos.com/apple-touch-icon.png">
+    <link rel="shortcut icon" type="image/png" href="https://www.desmos.com/apple-touch-icon.png">
+    <link rel="apple-touch-icon" href="https://www.desmos.com/apple-touch-icon.png">
     <style>
         html, body, iframe {
             width: 100%;
@@ -1549,6 +1551,12 @@ aboutBlankButton.addEventListener("click", function() {
 </body>
 </html>`);
         newTab.document.close();
+
+        // Explicitly apply the requested icon to the new tab's document.
+        const desmosIcon = "https://www.desmos.com/apple-touch-icon.png";
+        newTab.document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]').forEach(function(link) {
+            link.href = desmosIcon;
+        });
     }
 });
 
